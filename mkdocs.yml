@@ -1,0 +1,14 @@
+site_name: Caja Musical ESP32-S3
+site_description: Documentación técnica del proyecto Caja Musical (ESPuino) y validación modular de hardware en ESP-IDF.
+theme:
+  name: readthedocs
+
+nav:
+  - Inicio: index.md
+  - Caja Musical (Proyecto Completo):
+      - Arquitectura y Mapa de Pines: caja_musical/arquitectura_y_pines.md
+  - Testeo de Módulos:
+      - Arquitectura de Pruebas y Dependencias: testeo_modulos/arquitectura_tests.md
+      - Test 01 - Lector RFID RC522: testeo_modulos/test_rc522.md
+      - Test 02 - Anillo LED WS2812B: testeo_modulos/test_led_ring.md
+  - Guía y Machete de Trabajo: machete_flujo.md

@@ -1,0 +1,18 @@
+# Caja Musical (ESP32-S3)
+
+Documentación de diseño, pruebas unitarias de hardware y flujo de desarrollo de una caja musical DIY basada en **ESP32-S3-N16R8** y el framework nativo **ESP-IDF** sobre PlatformIO.
+
+## Organización de la documentación
+
+* **Caja Musical (Proyecto Completo):** visión general del dispositivo integrado, especificaciones del microcontrolador, criterios de alimentación y mapa consolidado de pines.
+* **Testeo de Módulos (`MODULE_TEST_CM/`):** pruebas aisladas de cada periférico antes de la integración final, con detalle de funciones, parámetros y dependencias entre archivos.
+* **Guía y Machete de Trabajo:** paso a paso didáctico para crear y compilar pruebas desde cero, junto con los comandos esenciales de terminal (`penv`, PlatformIO, `esptool`, MkDocs y Git).
+
+## Estado actual de validación
+
+| Módulo | Periférico / Bus | Estado | Documento |
+| :--- | :--- | :--- | :--- |
+| Lector RFID RC522 | SPI2 (ESP-IDF nativo) | Validado (4 y 7 bytes) | [Test RC522](testeo_modulos/test_rc522.md) |
+| Anillo LED 16x WS2812B | RMT TX (ESP-IDF nativo) | Validado | [Test LED Ring](testeo_modulos/test_led_ring.md) |
+| Amplificador MAX98357A + Parlante | I2S | Pendiente | Próximamente |
+| Joystick / Botón | ADC + GPIO | Pendiente | Próximamente |

@@ -21,8 +21,21 @@ Desktop.ini
 # COMPILACION Y ARCHIVOS GENERADOS
 # ==========================================
 
-# PlatformIO
+# PlatformIO / ESP-IDF (compilación y temporales)
 .pio/
+MODULE_TEST_CM/.pio/
+MODULE_TEST_CM/sdkconfig.esp32-s3-devkitc-1
+MODULE_TEST_CM/sdkconfig.esp32-s3-devkitc-1.old
+.vscode/.browse.c_cpp.db*
+.vscode/ipch/
 
 # ESP-IDF / CMake
 build/
+
+
+# ==========================================
+# DOCUMENTACION MKDOCS
+# ==========================================
+# MkDocs (sitio compilado)
+site/
+.vscode/

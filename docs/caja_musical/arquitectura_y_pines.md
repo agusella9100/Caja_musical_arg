@@ -27,5 +27,5 @@ El objetivo final del proyecto **Caja Musical** es integrar lectura de tarjetas/
 | **RFID RC522** | `PIN_RC522_CLK` | 12 | `SCK` (Reloj SPI) |
 | **RFID RC522** | `PIN_RC522_MISO` | 13 | `MISO` (Master In Slave Out) |
 | **Anillo LED** | `PIN_LED_RING_DATA` | 14 | `DI` (Data In, serigrafiado `OI`) |
-| **Audio MAX98357A** | `PIN_I2S_BCLK` / `LRC` / `DOUT` | *Por asignar* | Bus I2S hacia amplificador |
-| **Joystick / Botón** | `PIN_JOY_VRX` / `VRY` / `SW` | *Por asignar* | Entradas ADC y pulsador |
+| **Audio MAX98357A** | `PIN_I2S_BCLK` / `LRC` / `DOUT` | 15 / 16 / 17 | Bus I2S hacia amplificador |
+| **Joystick / Botón** | `PIN_JOY_VRX` / `VRY` / `SW` | 4 / 5 / 6 | `ADC1_CH3`, `ADC1_CH4` y pulsador (`PULLUP`) |

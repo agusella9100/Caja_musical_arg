@@ -9,14 +9,16 @@
 #define PIN_RC522_MISO  13
 
 // --- Amplificador MAX98357A (I2S) --- (se completan al conectarlo)
-// #define PIN_I2S_BCLK    ...
-// #define PIN_I2S_LRC     ...
-// #define PIN_I2S_DOUT    ...
+#define PIN_I2S_BCLK    15 // Reloj de bits (Bit Clock)
+#define PIN_I2S_LRC     16 //Reloj de canal Izq/Der (Word Select)
+#define PIN_I2S_DOUT    17 // Datos desde ESP32 (DOUT) hacia amplificador (DIN)
+// pin SD sin conectar mezcla L+R/2
+// pin gain sin conectar queda por defecto a 9db. Si lo conectas a Vin lo baja a 6db.
 
 // --- Joystick / Botón ---
-// #define PIN_JOY_VRX     ...
-// #define PIN_JOY_VRY     ...
-// #define PIN_JOY_SW      ...
+#define PIN_JOY_VRX     4
+#define PIN_JOY_VRY     5
+#define PIN_JOY_SW      6
 
 
 // --- Anillo de leds WS2812B --

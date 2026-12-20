@@ -11,4 +11,7 @@ nav:
       - Arquitectura de Pruebas y Dependencias: testeo_modulos/arquitectura_tests.md
       - Test 01 - Lector RFID RC522: testeo_modulos/test_rc522.md
       - Test 02 - Anillo LED WS2812B: testeo_modulos/test_led_ring.md
+      - Test 03 - Audio MAX98357A: testeo_modulos/test_audio.md
+      - Test 04 - Joystick ADC1+ SW: testeo_modulos/test_joystick.md
+
   - Guía y Machete de Trabajo: machete_flujo.md

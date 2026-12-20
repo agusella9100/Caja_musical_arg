@@ -14,5 +14,5 @@ Documentación de diseño, pruebas unitarias de hardware y flujo de desarrollo d
 | :--- | :--- | :--- | :--- |
 | Lector RFID RC522 | SPI2 (ESP-IDF nativo) | Validado (4 y 7 bytes) | [Test RC522](testeo_modulos/test_rc522.md) |
 | Anillo LED 16x WS2812B | RMT TX (ESP-IDF nativo) | Validado | [Test LED Ring](testeo_modulos/test_led_ring.md) |
-| Amplificador MAX98357A + Parlante | I2S | Pendiente | Próximamente |
-| Joystick / Botón | ADC + GPIO | Pendiente | Próximamente |
+| Amplificador MAX98357A + Parlante | I2S | En ajuste (funciona, pulir clipping) | [Test Audio](testeo_modulos/test_audio.md) |
+| Joystick / Botón | ADC1 + GPIO | En validación | [Test Joystick](testeo_modulos/test_joystick.md) |

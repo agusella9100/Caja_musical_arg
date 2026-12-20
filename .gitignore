@@ -39,3 +39,5 @@ build/
 # MkDocs (sitio compilado)
 site/
 .vscode/
+
+**/sdkconfig.esp32-s3-devkitc-1

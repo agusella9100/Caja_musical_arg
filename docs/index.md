@@ -16,3 +16,9 @@ Documentación de diseño, pruebas unitarias de hardware y flujo de desarrollo d
 | Anillo LED 16x WS2812B | RMT TX (ESP-IDF nativo) | Validado | [Test LED Ring](testeo_modulos/test_led_ring.md) |
 | Amplificador MAX98357A + Parlante | I2S | En ajuste (funciona, pulir clipping) | [Test Audio](testeo_modulos/test_audio.md) |
 | Joystick / Botón | ADC1 + GPIO | En validación | [Test Joystick](testeo_modulos/test_joystick.md) |
+
+
+## Avance del Proyecto Final (`CAJA_MUSICAL`)
+
+* **Etapa 1 (Completada):** Esqueleto FreeRTOS con colas, FSM y simulador interactivo por teclado vía `UART0` — [Ver documentación](caja_musical/etapa1_freertos_simulacion.md).
+* **Etapa 2 (Próxima):** Integración de entradas reales (`task_joystick` con ISR en `GPIO 6` y `task_rfid` por SPI2).

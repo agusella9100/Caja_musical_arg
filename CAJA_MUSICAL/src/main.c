@@ -1,25 +1,29 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <unistd.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "driver/uart.h"
 #include "esp_log.h"
 #include "app_types.h"
 #include "tasks/task_app_fsm.h"
-#include "driver/uart.h"
+#include "tasks/task_joystick.h"
+#include "tasks/task_rfid.h"
+#include "tasks/task_led.h"
 
 static const char *TAG = "MAIN";
 
-// Cambiar a 0 cuando reemplacemos los simuladores por tareas reales (Etapas 2 a 4)
-#define ENABLE_STAGE1_SIM   1
+// --- Interruptores de integración (Etapa 2) ---
+#define ENABLE_JOYSTICK_TASK    1   // Hardware real: ADC1 + ISR en GPIO 6
+#define ENABLE_RFID_TASK        1   // Hardware real: RC522 por SPI2
+#define ENABLE_LED_TASK         1   // Hardware real: WS2812B por RMT
+#define ENABLE_MOCK_AUDIO       1   // Mock temporal hasta Paso 2.4 (MAX98357A)
+#define ENABLE_CONSOLE_SIM      0   // Teclado por UART0 como herramienta de diagnóstico
 
-// Estructura persistente (NUNCA declararla local dentro de app_main)
 static app_queues_t g_queues;
 
-#if ENABLE_STAGE1_SIM
-
+#if ENABLE_MOCK_AUDIO
 static void task_mock_audio(void *pvParameters) {
     const app_queues_t *q = (const app_queues_t *)pvParameters;
     audio_cmd_t cmd;
@@ -36,60 +40,34 @@ static void task_mock_audio(void *pvParameters) {
         }
     }
 }
+#endif
 
-static void task_mock_led(void *pvParameters) {
-    const app_queues_t *q = (const app_queues_t *)pvParameters;
-    led_cmd_t cmd;
-
-    while (1) {
-        if (xQueueReceive(q->led_cmd_q, &cmd, portMAX_DELAY) == pdPASS) {
-            switch (cmd.pattern) {
-                case LED_PAT_BOOT:    ESP_LOGI("MOCK_LED", "* Patron: BOOT (barrido azul)"); break;
-                case LED_PAT_IDLE:    ESP_LOGI("MOCK_LED", "* Patron: IDLE (respiracion tenue)"); break;
-                case LED_PAT_PLAYING: ESP_LOGI("MOCK_LED", "* Patron: PLAYING (verde activo)"); break;
-                case LED_PAT_PAUSED:  ESP_LOGI("MOCK_LED", "* Patron: PAUSED (ambar lento)"); break;
-                case LED_PAT_VOLUME:  ESP_LOGI("MOCK_LED", "* Patron: BARRA VOLUMEN (%u%%)", (unsigned)cmd.value); break;
-                case LED_PAT_ERROR:   ESP_LOGI("MOCK_LED", "* Patron: ERROR (3 destellos rojos)"); break;
-            }
-        }
-    }
-}
-
+#if ENABLE_CONSOLE_SIM
 static void print_key_menu(void) {
-    ESP_LOGI("CONSOLE_IN", "=== SIMULADOR POR TECLADO ===");
-    ESP_LOGI("CONSOLE_IN", "[1] Tag A (Pista 1) | [2] Tag B (Pista 2) | [3] Tag invalido | [4] Quitar tag");
+    ESP_LOGI("CONSOLE_IN", "=== CONSOLA DIAGNOSTICO UART0 ===");
+    ESP_LOGI("CONSOLE_IN", "[1] Tag A | [2] Tag B | [3] Tag invalido | [4] Quitar tag");
     ESP_LOGI("CONSOLE_IN", "[5/Espacio] Play/Pausa | [6/+] Vol+ | [7/-] Vol- | [8] Next | [9] Prev");
-    ESP_LOGI("CONSOLE_IN", "[0] Fin de pista | [e] Error audio | [h] Mostrar menu");
+    ESP_LOGI("CONSOLE_IN", "[0] Fin de pista | [e] Error audio | [h] Menu");
 }
 
 static void task_console_inputs(void *pvParameters) {
     const app_queues_t *q = (const app_queues_t *)pvParameters;
     app_event_t evt;
 
-    vTaskDelay(pdMS_TO_TICKS(500));
-    print_key_menu();
-
     if (!uart_is_driver_installed(UART_NUM_0)) {
         ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 256, 0, 0, NULL, 0));
     }
 
+    vTaskDelay(pdMS_TO_TICKS(500));
+    print_key_menu();
+
     while (1) {
-        
         uint8_t byte = 0;
         int n = uart_read_bytes(UART_NUM_0, &byte, 1, portMAX_DELAY);
-        if (n <= 0) {
-            continue;
-        }
+        if (n <= 0) continue;
+
         char ch = (char)byte;
-
-        if (n <= 0) {
-            vTaskDelay(pdMS_TO_TICKS(30));
-            continue;
-        }
-
-        if (ch == '\r' || ch == '\n') {
-            continue;
-        }
+        if (ch == '\r' || ch == '\n') continue;
 
         memset(&evt, 0, sizeof(evt));
         bool send_evt = true;
@@ -100,7 +78,6 @@ static void task_console_inputs(void *pvParameters) {
                 evt.type = EVT_RFID_TAG_DETECTED;
                 memcpy(evt.data.uid.bytes, uid_a, 4);
                 evt.data.uid.len = 4;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 1] -> Tarjeta A detectada");
                 break;
             }
             case '2': {
@@ -108,7 +85,6 @@ static void task_console_inputs(void *pvParameters) {
                 evt.type = EVT_RFID_TAG_DETECTED;
                 memcpy(evt.data.uid.bytes, uid_b, 4);
                 evt.data.uid.len = 4;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 2] -> Tarjeta B detectada");
                 break;
             }
             case '3': {
@@ -116,84 +92,36 @@ static void task_console_inputs(void *pvParameters) {
                 evt.type = EVT_RFID_TAG_DETECTED;
                 memcpy(evt.data.uid.bytes, uid_bad, 4);
                 evt.data.uid.len = 4;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 3] -> Tarjeta desconocida");
                 break;
             }
-            case '4':
-                evt.type = EVT_RFID_TAG_REMOVED;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 4] -> Tarjeta retirada");
-                break;
-
+            case '4': evt.type = EVT_RFID_TAG_REMOVED; break;
             case '5':
-            case ' ':
-                evt.type = EVT_BTN_PLAY_PAUSE;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 5] -> Boton SW (Play/Pausa)");
-                break;
-
+            case ' ': evt.type = EVT_BTN_PLAY_PAUSE; break;
             case '6':
-            case '+':
-                evt.type = EVT_JOY_DIR;
-                evt.data.dir = DIR_NORTE;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 6] -> Joystick NORTE (Vol +)");
-                break;
-
+            case '+': evt.type = EVT_JOY_DIR; evt.data.dir = DIR_NORTE; break;
             case '7':
-            case '-':
-                evt.type = EVT_JOY_DIR;
-                evt.data.dir = DIR_SUR;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 7] -> Joystick SUR (Vol -)");
-                break;
-
-            case '8':
-                evt.type = EVT_JOY_DIR;
-                evt.data.dir = DIR_ESTE;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 8] -> Joystick ESTE (Pista siguiente)");
-                break;
-
-            case '9':
-                evt.type = EVT_JOY_DIR;
-                evt.data.dir = DIR_OESTE;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 9] -> Joystick OESTE (Pista anterior)");
-                break;
-
-            case '0':
-                evt.type = EVT_AUDIO_FINISHED;
-                ESP_LOGI("CONSOLE_IN", "[Tecla 0] -> Fin de pista");
-                break;
-
+            case '-': evt.type = EVT_JOY_DIR; evt.data.dir = DIR_SUR; break;
+            case '8': evt.type = EVT_JOY_DIR; evt.data.dir = DIR_ESTE; break;
+            case '9': evt.type = EVT_JOY_DIR; evt.data.dir = DIR_OESTE; break;
+            case '0': evt.type = EVT_AUDIO_FINISHED; break;
             case 'e':
-            case 'E':
-                evt.type = EVT_AUDIO_ERROR;
-                ESP_LOGI("CONSOLE_IN", "[Tecla e] -> Error de audio");
-                break;
-
+            case 'E': evt.type = EVT_AUDIO_ERROR; break;
             case 'h':
             case 'H':
-            case '?':
-                print_key_menu();
-                send_evt = false;
-                break;
-
-            default:
-                ESP_LOGW("CONSOLE_IN", "Tecla '%c' no asignada (presiona 'h' para ver el menu)", ch);
-                send_evt = false;
-                break;
+            case '?': print_key_menu(); send_evt = false; break;
+            default:  send_evt = false; break;
         }
 
         if (send_evt) {
-            if (xQueueSend(q->event_q, &evt, pdMS_TO_TICKS(50)) != pdPASS) {
-                ESP_LOGW("CONSOLE_IN", "event_q llena, no se pudo encolar el evento");
-            }
+            xQueueSend(q->event_q, &evt, pdMS_TO_TICKS(50));
         }
     }
 }
-
-#endif // ENABLE_STAGE1_SIM
+#endif
 
 void app_main(void) {
-    ESP_LOGI(TAG, "Iniciando Caja Musical (FreeRTOS - Etapa 1)");
+    ESP_LOGI(TAG, "Iniciando Caja Musical (FreeRTOS - Etapa 2)");
 
-    // 1. Crear colas de comunicacion
     g_queues.event_q     = xQueueCreate(16, sizeof(app_event_t));
     g_queues.audio_cmd_q = xQueueCreate(8,  sizeof(audio_cmd_t));
     g_queues.led_cmd_q   = xQueueCreate(8,  sizeof(led_cmd_t));
@@ -203,13 +131,25 @@ void app_main(void) {
         return;
     }
 
-    // 2. Lanzar la FSM en Core 0 (prioridad 5)
+    // Cerebro (Core 0, prioridad 5)
     xTaskCreatePinnedToCore(task_app_fsm, "app_fsm", 4096, &g_queues, 5, NULL, 0);
 
-#if ENABLE_STAGE1_SIM
-    // 3. Tareas simuladoras temporales (Core 1 salidas, Core 0 entradas)
-    xTaskCreatePinnedToCore(task_mock_audio,     "mock_audio", 3072, &g_queues, 6, NULL, 1);
-    xTaskCreatePinnedToCore(task_mock_led,       "mock_led",   3072, &g_queues, 2, NULL, 1);
-    xTaskCreatePinnedToCore(task_console_inputs, "console_in", 4096, &g_queues, 3, NULL, 0);
+    // Salidas (Core 1)
+#if ENABLE_MOCK_AUDIO
+    xTaskCreatePinnedToCore(task_mock_audio, "mock_audio", 3072, &g_queues, 6, NULL, 1);
+#endif
+#if ENABLE_LED_TASK
+    xTaskCreatePinnedToCore(task_led, "led_ring", 4096, &g_queues, 2, NULL, 1);
+#endif
+
+    // Entradas (Core 0)
+#if ENABLE_JOYSTICK_TASK
+    xTaskCreatePinnedToCore(task_joystick, "joystick", 4096, &g_queues, 4, NULL, 0);
+#endif
+#if ENABLE_RFID_TASK
+    xTaskCreatePinnedToCore(task_rfid, "rfid", 4096, &g_queues, 3, NULL, 0);
+#endif
+#if ENABLE_CONSOLE_SIM
+    xTaskCreatePinnedToCore(task_console_inputs, "console_in", 4096, &g_queues, 2, NULL, 0);
 #endif
 }

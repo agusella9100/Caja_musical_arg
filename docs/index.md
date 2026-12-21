@@ -20,5 +20,6 @@ Documentación de diseño, pruebas unitarias de hardware y flujo de desarrollo d
 
 ## Avance del Proyecto Final (`CAJA_MUSICAL`)
 
-* **Etapa 1 (Completada):** Esqueleto FreeRTOS con colas, FSM y simulador interactivo por teclado vía `UART0` — [Ver documentación](caja_musical/etapa1_freertos_simulacion.md).
-* **Etapa 2 (Próxima):** Integración de entradas reales (`task_joystick` con ISR en `GPIO 6` y `task_rfid` por SPI2).
+* **Etapa 1 (Completada):** Esqueleto FreeRTOS con colas, FSM y simulador por teclado vía `UART0` — [Ver documentación](caja_musical/etapa1_freertos_simulacion.md).
+* **Etapa 2A (Completada):** Integración real de Joystick (`ADC1` + ISR en `GPIO 6`), RFID RC522 (4 y 7 bytes), Anillo LED WS2812B (RMT) y FSM con recuperación automática de `STATE_ERROR` — [Ver documentación](caja_musical/etapa2_integracion_perifericos.md).
+* **Etapa 2B (Próxima):** Integración de audio real I2S (`MAX98357A`).
